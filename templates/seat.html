@@ -1,0 +1,625 @@
+{% extends "base.html" %}
+
+{% block title %}Select Seats - USP Theaters{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row">
+        <div class="col-md-8">
+            <!-- Movie Info -->
+            <div class="card mb-4">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0">{{ movie.title }}</h3>
+                </div>
+                <div class="card-body">
+                    <div class="row">
+                        <div class="col-md-3">
+                            <img src="{{ url_for('static', filename='posters/' + movie.poster_prefix + '_1.jpg') }}" 
+                                 alt="{{ movie.title }}" 
+                                 class="img-fluid rounded">
+                        </div>
+                        <div class="col-md-9">
+                            <p><strong>Date:</strong> {{ show.show_date.strftime('%d %B, %Y') }}</p>
+                            <p><strong>Time:</strong> {{ show.show_time.strftime('%I:%M %p') }}</p>
+                            <p><strong>Theater:</strong> {{ show.theater }}</p>
+                            <p><strong>Price per seat:</strong> ₹{{ show.price }}</p>
+                            <p><strong>Available Seats:</strong> {{ show.available_seats }}/60</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Seat Selection -->
+            <div class="card">
+                <div class="card-header bg-dark text-white">
+                    <h4 class="mb-0">Select Your Seats</h4>
+                </div>
+                <div class="card-body">
+                    <form method="POST" action="{{ url_for('seat_selection', show_id=show.id) }}" id="seat-form">
+                        <!-- Screen -->
+                        <div class="text-center mb-5">
+                            <div class="screen mb-3">SCREEN</div>
+                            <div class="stage-indicator">
+                                <div class="stage-line"></div>
+                                <div class="stage-text">STAGE</div>
+                            </div>
+                        </div>
+
+                        <!-- Debug Info (temporary - remove after fixing) -->
+                        <div class="alert alert-warning">
+                            <h6>Seat Status:</h6>
+                            <p>Total seats in database: {{ seat_matrix.values()|map('length')|sum }}</p>
+                            <p>Rows available: {{ seat_matrix.keys()|list|join(', ') }}</p>
+                        </div>
+
+                        <!-- Seat Map -->
+                        <div class="seat-map-container">
+                            <!-- Row indicators on left -->
+                            <div class="row-indicators">
+                                {% for row in ['A', 'B', 'C', 'D', 'E', 'F'] %}
+                                <div class="row-label">{{ row }}</div>
+                                {% endfor %}
+                            </div>
+
+                            <!-- Seats -->
+                            <div class="seats-grid">
+                                {% for row in ['A', 'B', 'C', 'D', 'E', 'F'] %}
+                                {% if row in seat_matrix %}
+                                <div class="seat-row row-{{ row|lower }}">
+                                    {% for seat in seat_matrix[row] %}
+                                    <div class="seat-wrapper">
+                                        {% if seat.status == 'available' %}
+                                        <input type="checkbox" 
+                                               class="seat-checkbox" 
+                                               id="seat-{{ seat.seat_number }}" 
+                                               name="seats" 
+                                               value="{{ seat.seat_number }}"
+                                               autocomplete="off"
+                                               onchange="updateSeatSummary()">
+                                        <label class="seat-label seat-{{ get_seat_section(seat.seat_number) }}" 
+                                               for="seat-{{ seat.seat_number }}"
+                                               title="{{ seat.seat_number }}">
+                                            <span class="seat-number">{{ seat.seat_number|replace(row, '') }}</span>
+                                        </label>
+                                        {% elif seat.status == 'booked' %}
+                                        <div class="seat-label seat-booked" title="{{ seat.seat_number }} (Booked)">
+                                            <span class="seat-number">{{ seat.seat_number|replace(row, '') }}</span>
+                                        </div>
+                                        {% else %}
+                                        <div class="seat-label seat-other" title="{{ seat.seat_number }}">
+                                            <span class="seat-number">{{ seat.seat_number|replace(row, '') }}</span>
+                                        </div>
+                                        {% endif %}
+                                    </div>
+                                    {% endfor %}
+                                </div>
+                                {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+
+                        <!-- Section labels -->
+                        <div class="section-labels mt-4">
+                            <div class="d-flex justify-content-between">
+                                <div class="section-label front-section">
+                                    <i class="fas fa-arrow-down"></i>
+                                    <span>FRONT ROW (A-B)</span>
+                                    <small>Best View</small>
+                                </div>
+                                <div class="section-label middle-section">
+                                    <i class="fas fa-arrow-down"></i>
+                                    <span>MIDDLE ROW (C-D)</span>
+                                    <small>Premium Sound</small>
+                                </div>
+                                <div class="section-label back-section">
+                                    <i class="fas fa-arrow-down"></i>
+                                    <span>BACK ROW (E-F)</span>
+                                    <small>Economy</small>
+                                </div>
+                            </div>
+                        </div>
+
+                        <!-- Seat Legend -->
+                        <div class="row mt-4">
+                            <div class="col-md-12">
+                                <h5>Seat Status</h5>
+                                <div class="d-flex flex-wrap gap-3 mb-3">
+                                    <div class="d-flex align-items-center">
+                                        <div class="legend-box seat-available me-2"></div>
+                                        <span>Available</span>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="legend-box seat-selected me-2"></div>
+                                        <span>Selected</span>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="legend-box seat-booked me-2"></div>
+                                        <span>Booked</span>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="legend-box seat-front me-2"></div>
+                                        <span>Front Row</span>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="legend-box seat-middle me-2"></div>
+                                        <span>Middle Row</span>
+                                    </div>
+                                    <div class="d-flex align-items-center">
+                                        <div class="legend-box seat-back me-2"></div>
+                                        <span>Back Row</span>
+                                    </div>
+                                </div>
+                                
+                                <div class="alert alert-info">
+                                    <p class="mb-1"><strong>Instructions:</strong></p>
+                                    <ul class="mb-0">
+                                        <li>Click on available seats to select them</li>
+                                        <li>Selected seats will turn green</li>
+                                        <li>Click "Proceed to Payment" when done</li>
+                                        <li>You can select multiple seats</li>
+                                    </ul>
+                                </div>
+                                
+                                <!-- Selected Seats Summary -->
+                                <div class="selected-seats-summary card mt-3" id="seat-summary" style="display: none;">
+                                    <div class="card-body">
+                                        <h6>Selected Seats: <span id="selected-count">0</span></h6>
+                                        <div id="selected-list" class="mb-2"></div>
+                                        <h6>Total Amount: ₹<span id="total-amount">0</span></h6>
+                                    </div>
+                                </div>
+                                
+                                <div class="d-grid gap-2 mt-3">
+                                    <button type="submit" class="btn btn-primary btn-lg">
+                                        <i class="fas fa-ticket-alt"></i> Proceed to Payment
+                                    </button>
+                                    <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" 
+                                       class="btn btn-outline-secondary">
+                                        <i class="fas fa-arrow-left"></i> Back to Movie Details
+                                    </a>
+                                </div>
+                            </div>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+
+        <div class="col-md-4">
+            <!-- Instructions -->
+            <div class="card mb-4">
+                <div class="card-header bg-info text-white">
+                    <h5 class="mb-0"><i class="fas fa-info-circle"></i> Theater Layout</h5>
+                </div>
+                <div class="card-body">
+                    <div class="theater-layout">
+                        <div class="layout-screen">SCREEN</div>
+                        <div class="layout-row">
+                            <div class="layout-seat front"></div>
+                            <div class="layout-seat front"></div>
+                            <span>Row A-B (Front)</span>
+                        </div>
+                        <div class="layout-row">
+                            <div class="layout-seat middle"></div>
+                            <div class="layout-seat middle"></div>
+                            <span>Row C-D (Middle)</span>
+                        </div>
+                        <div class="layout-row">
+                            <div class="layout-seat back"></div>
+                            <div class="layout-seat back"></div>
+                            <span>Row E-F (Back)</span>
+                        </div>
+                        <div class="layout-aisle">AISLE</div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Price Breakdown -->
+            <div class="card mb-4">
+                <div class="card-header bg-success text-white">
+                    <h5 class="mb-0"><i class="fas fa-rupee-sign"></i> Price Details</h5>
+                </div>
+                <div class="card-body">
+                    <table class="table table-sm">
+                        <tr>
+                            <td>Front Row Seat</td>
+                            <td class="text-end">₹{{ "%.0f"|format(show.price * 1.2) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Middle Row Seat</td>
+                            <td class="text-end">₹{{ "%.0f"|format(show.price) }}</td>
+                        </tr>
+                        <tr>
+                            <td>Back Row Seat</td>
+                            <td class="text-end">₹{{ "%.0f"|format(show.price * 0.8) }}</td>
+                        </tr>
+                        <tr class="table-secondary">
+                            <td><strong>Service Tax (18%)</strong></td>
+                            <td class="text-end"><strong>18%</strong></td>
+                        </tr>
+                        <tr class="table-warning">
+                            <td><strong>Convenience Fee</strong></td>
+                            <td class="text-end"><strong>₹20</strong></td>
+                        </tr>
+                    </table>
+                    <div class="alert alert-warning">
+                        <small><i class="fas fa-exclamation-circle"></i> Prices vary by row. Front row has premium pricing.</small>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.screen {
+    background: linear-gradient(90deg, #1a2980 0%, #26d0ce 100%);
+    color: white;
+    padding: 20px;
+    border-radius: 10px;
+    font-size: 2rem;
+    font-weight: bold;
+    text-transform: uppercase;
+    letter-spacing: 8px;
+    box-shadow: 0 10px 30px rgba(0,0,0,0.3);
+    max-width: 800px;
+    margin: 0 auto;
+    position: relative;
+    overflow: hidden;
+}
+
+.screen:before {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 0;
+    right: 0;
+    height: 5px;
+    background: linear-gradient(90deg, #ffd700, #ffed4e, #ffd700);
+}
+
+.stage-indicator {
+    margin-top: 10px;
+    position: relative;
+}
+
+.stage-line {
+    width: 80%;
+    height: 2px;
+    background: #666;
+    margin: 0 auto;
+}
+
+.stage-text {
+    color: #666;
+    font-size: 0.9rem;
+    margin-top: 5px;
+}
+
+/* Seat Map Container */
+.seat-map-container {
+    display: flex;
+    margin: 20px 0;
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 10px;
+    box-shadow: inset 0 2px 10px rgba(0,0,0,0.1);
+}
+
+.row-indicators {
+    display: flex;
+    flex-direction: column;
+    justify-content: space-around;
+    margin-right: 15px;
+    padding: 10px 0;
+}
+
+.row-label {
+    width: 30px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    color: #555;
+    background: #e9ecef;
+    border-radius: 5px;
+    margin: 5px 0;
+}
+
+.seats-grid {
+    flex: 1;
+}
+
+.seat-row {
+    display: flex;
+    justify-content: center;
+    margin-bottom: 15px;
+    gap: 8px;
+}
+
+.seat-wrapper {
+    position: relative;
+}
+
+.seat-checkbox {
+    display: none;
+}
+
+.seat-label {
+    width: 45px;
+    height: 45px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 8px;
+    cursor: pointer;
+    transition: all 0.2s;
+    font-weight: bold;
+    font-size: 0.9rem;
+    position: relative;
+    box-shadow: 0 3px 5px rgba(0,0,0,0.1);
+}
+
+.seat-label:hover:not(.seat-booked):not(.seat-other) {
+    transform: translateY(-3px);
+    box-shadow: 0 5px 10px rgba(0,0,0,0.2);
+}
+
+.seat-checkbox:checked + .seat-label {
+    background-color: #28a745 !important;
+    border-color: #28a745 !important;
+    color: white !important;
+    transform: scale(1.1);
+}
+
+/* Seat Colors */
+.seat-front {
+    background-color: #ff6b6b;
+    color: white;
+    border: 2px solid #ff6b6b;
+}
+
+.seat-middle {
+    background-color: #4ecdc4;
+    color: white;
+    border: 2px solid #4ecdc4;
+}
+
+.seat-back {
+    background-color: #45b7d1;
+    color: white;
+    border: 2px solid #45b7d1;
+}
+
+.seat-booked {
+    background-color: #6c757d;
+    color: white;
+    border: 2px solid #6c757d;
+    cursor: not-allowed;
+    opacity: 0.7;
+}
+
+.seat-other {
+    background-color: #e9ecef;
+    color: #6c757d;
+    border: 2px solid #dee2e6;
+    cursor: not-allowed;
+}
+
+/* Section Labels */
+.section-labels {
+    background: #f8f9fa;
+    padding: 15px;
+    border-radius: 10px;
+    border: 2px dashed #dee2e6;
+}
+
+.section-label {
+    text-align: center;
+    padding: 10px;
+    border-radius: 8px;
+    min-width: 200px;
+}
+
+.section-label.front-section {
+    background: rgba(255, 107, 107, 0.1);
+    color: #ff6b6b;
+    border: 2px solid #ff6b6b;
+}
+
+.section-label.middle-section {
+    background: rgba(78, 205, 196, 0.1);
+    color: #4ecdc4;
+    border: 2px solid #4ecdc4;
+}
+
+.section-label.back-section {
+    background: rgba(69, 183, 209, 0.1);
+    color: #45b7d1;
+    border: 2px solid #45b7d1;
+}
+
+.section-label i {
+    display: block;
+    margin-bottom: 5px;
+    font-size: 1.2rem;
+}
+
+.section-label span {
+    display: block;
+    font-weight: bold;
+    font-size: 1.1rem;
+}
+
+.section-label small {
+    font-size: 0.8rem;
+    opacity: 0.8;
+}
+
+/* Legend */
+.legend-box {
+    width: 25px;
+    height: 25px;
+    border-radius: 5px;
+}
+
+.seat-available {
+    background-color: #4ecdc4;
+    border: 2px solid #4ecdc4;
+}
+
+.seat-selected {
+    background-color: #28a745;
+    border: 2px solid #28a745;
+}
+
+/* Theater Layout */
+.theater-layout {
+    text-align: center;
+}
+
+.layout-screen {
+    background: #1a2980;
+    color: white;
+    padding: 10px;
+    border-radius: 5px;
+    margin-bottom: 20px;
+    font-weight: bold;
+}
+
+.layout-row {
+    display: flex;
+    align-items: center;
+    margin-bottom: 15px;
+    padding: 10px;
+    background: #f8f9fa;
+    border-radius: 5px;
+}
+
+.layout-seat {
+    width: 30px;
+    height: 30px;
+    margin: 0 5px;
+    border-radius: 5px;
+}
+
+.layout-seat.front {
+    background-color: #ff6b6b;
+    border: 2px solid #ff6b6b;
+}
+
+.layout-seat.middle {
+    background-color: #4ecdc4;
+    border: 2px solid #4ecdc4;
+}
+
+.layout-seat.back {
+    background-color: #45b7d1;
+    border: 2px solid #45b7d1;
+}
+
+.layout-aisle {
+    background: #6c757d;
+    color: white;
+    padding: 8px;
+    border-radius: 5px;
+    margin-top: 10px;
+    font-size: 0.9rem;
+}
+
+@media (max-width: 768px) {
+    .seat-map-container {
+        flex-direction: column;
+    }
+    
+    .row-indicators {
+        flex-direction: row;
+        justify-content: center;
+        margin-right: 0;
+        margin-bottom: 15px;
+    }
+    
+    .row-label {
+        margin: 0 5px;
+    }
+    
+    .seat-label {
+        width: 35px;
+        height: 35px;
+        font-size: 0.8rem;
+    }
+    
+    .screen {
+        font-size: 1.2rem;
+        padding: 15px;
+        letter-spacing: 5px;
+    }
+    
+    .section-labels .d-flex {
+        flex-direction: column;
+        gap: 10px;
+    }
+    
+    .section-label {
+        min-width: auto;
+    }
+}
+</style>
+
+<script>
+// Simple inline JavaScript for seat selection summary
+function updateSeatSummary() {
+    const checkboxes = document.querySelectorAll('.seat-checkbox:checked');
+    const summaryDiv = document.getElementById('seat-summary');
+    const selectedCount = document.getElementById('selected-count');
+    const selectedList = document.getElementById('selected-list');
+    const totalAmount = document.getElementById('total-amount');
+    const basePrice = {{ show.price }};
+    
+    if (checkboxes.length > 0) {
+        summaryDiv.style.display = 'block';
+        selectedCount.textContent = checkboxes.length;
+        
+        // Update selected seats list
+        selectedList.innerHTML = '';
+        let total = 0;
+        
+        checkboxes.forEach(checkbox => {
+            const seatElement = document.createElement('span');
+            seatElement.className = 'badge bg-primary me-1 mb-1';
+            seatElement.textContent = checkbox.value;
+            selectedList.appendChild(seatElement);
+            
+            // Calculate price based on row
+            const row = checkbox.value.charAt(0);
+            if (row === 'A' || row === 'B') {
+                total += basePrice * 1.2; // Front row premium
+            } else if (row === 'E' || row === 'F') {
+                total += basePrice * 0.8; // Back row discount
+            } else {
+                total += basePrice; // Middle row standard
+            }
+        });
+        
+        // Add tax and convenience fee
+        total = total * 1.18 + 20; // 18% tax + ₹20 convenience fee
+        totalAmount.textContent = total.toFixed(2);
+    } else {
+        summaryDiv.style.display = 'none';
+    }
+}
+
+// Initialize on page load
+document.addEventListener('DOMContentLoaded', function() {
+    // Attach event listeners to all checkboxes
+    const checkboxes = document.querySelectorAll('.seat-checkbox');
+    checkboxes.forEach(checkbox => {
+        checkbox.addEventListener('change', updateSeatSummary);
+    });
+    
+    // Initial update
+    updateSeatSummary();
+});
+</script>
+{% endblock %}

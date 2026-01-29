@@ -1,0 +1,275 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2><i class="fas fa-film"></i> Manage Shows</h2>
+        <div>
+            <a href="{{ url_for('admin_dashboard') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Dashboard
+            </a>
+            <a href="{{ url_for('add_show') }}" class="btn btn-primary">
+                <i class="fas fa-plus"></i> Add New Show
+            </a>
+        </div>
+    </div>
+
+    <!-- Stats Cards -->
+    <div class="row mb-4">
+        <div class="col-md-3">
+            <div class="card bg-primary text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Total Shows</h6>
+                    <h4 class="mb-0">{{ shows|length }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-success text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Active Shows</h6>
+                    <h4 class="mb-0">{{ shows|selectattr('show_date', 'ge', datetime.now().date())|list|length }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-info text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Available Seats</h6>
+                    <h4 class="mb-0">{{ shows|sum(attribute='available_seats') }}</h4>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-3">
+            <div class="card bg-warning text-white">
+                <div class="card-body">
+                    <h6 class="card-title">Quick Actions</h6>
+                    <div class="btn-group btn-group-sm">
+                        <a href="{{ url_for('create_january_shows') }}" class="btn btn-light">Create Jan Shows</a>
+                        <a href="{{ url_for('admin_movies') }}" class="btn btn-light">Manage Movies</a>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- Shows Table -->
+    <div class="card">
+        <div class="card-header bg-dark text-white">
+            <div class="d-flex justify-content-between align-items-center">
+                <h5 class="mb-0"><i class="fas fa-list"></i> All Shows</h5>
+                <span class="badge bg-light text-dark">Sorted by Date (Newest First)</span>
+            </div>
+        </div>
+        <div class="card-body">
+            {% if shows %}
+            <div class="table-responsive">
+                <table class="table table-hover table-striped">
+                    <thead class="table-dark">
+                        <tr>
+                            <th>ID</th>
+                            <th>Movie</th>
+                            <th>Date</th>
+                            <th>Time</th>
+                            <th>Theater</th>
+                            <th>Price (₹)</th>
+                            <th>Seats</th>
+                            <th>Actions</th>
+                        </tr>
+                    </thead>
+                    <tbody>
+                        {% for show in shows %}
+                        <tr class="{% if show.show_date < datetime.now().date() %}table-secondary{% endif %}">
+                            <td><strong>#{{ show.id }}</strong></td>
+                            <td>
+                                <div class="d-flex align-items-center">
+                                    <div class="me-2">
+                                        <i class="fas fa-film text-primary"></i>
+                                    </div>
+                                    <div>
+                                        <strong>{{ show.movie_details.title if show.movie_details else 'N/A' }}</strong>
+                                        {% if show.movie_details %}
+                                        <br>
+                                        <small class="text-muted">{{ show.movie_details.duration }} • {{ show.movie_details.language }}</small>
+                                        {% endif %}
+                                    </div>
+                                </div>
+                            </td>
+                            <td>
+                                {{ show.show_date.strftime('%d %b, %Y') }}
+                                {% if show.show_date == datetime.now().date() %}
+                                <span class="badge bg-warning">Today</span>
+                                {% elif show.show_date < datetime.now().date() %}
+                                <span class="badge bg-secondary">Past</span>
+                                {% else %}
+                                <span class="badge bg-success">Upcoming</span>
+                                {% endif %}
+                            </td>
+                            <td>
+                                <span class="badge bg-info text-dark">
+                                    <i class="fas fa-clock"></i> {{ show.show_time.strftime('%I:%M %p') }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-dark">
+                                    <i class="fas fa-theater-masks"></i> {{ show.theater }}
+                                </span>
+                            </td>
+                            <td>
+                                <span class="badge bg-success">
+                                    ₹{{ show.price }}
+                                </span>
+                            </td>
+                            <td>
+                                <div class="progress" style="height: 20px;">
+                                    {% set seat_percentage = ((show.total_seats - show.available_seats) / show.total_seats * 100)|round|int %}
+                                    <div class="progress-bar 
+                                        {% if seat_percentage < 50 %}bg-success
+                                        {% elif seat_percentage < 80 %}bg-warning
+                                        {% else %}bg-danger{% endif %}" 
+                                        role="progressbar" 
+                                        style="width: {{ seat_percentage }}%"
+                                        aria-valuenow="{{ seat_percentage }}" 
+                                        aria-valuemin="0" 
+                                        aria-valuemax="100">
+                                        {{ show.total_seats - show.available_seats }}/{{ show.total_seats }}
+                                    </div>
+                                </div>
+                                <small class="text-muted">{{ show.available_seats }} available</small>
+                            </td>
+                            <td>
+                                <div class="btn-group" role="group" aria-label="Show Actions">
+                                    <!-- EDIT BUTTON - This is what you wanted! -->
+                                    <a href="{{ url_for('edit_show', show_id=show.id) }}" 
+                                       class="btn btn-warning btn-sm" 
+                                       title="Edit Show Details"
+                                       data-bs-toggle="tooltip">
+                                        <i class="fas fa-edit"></i>
+                                    </a>
+                                    
+                                    <!-- VIEW SEATS BUTTON -->
+                                    <a href="{{ url_for('view_show_seats', show_id=show.id) }}" 
+                                       class="btn btn-info btn-sm" 
+                                       title="View Seat Status"
+                                       data-bs-toggle="tooltip">
+                                        <i class="fas fa-chair"></i>
+                                    </a>
+                                    
+                                    <!-- DELETE BUTTON -->
+                                    <form action="{{ url_for('delete_show', show_id=show.id) }}" 
+                                          method="POST" 
+                                          class="d-inline"
+                                          onsubmit="return confirm('⚠️ Are you sure you want to delete this show?\n\nThis will permanently delete:\n• All bookings for this show\n• All seat assignments\n• The show record itself')">
+                                        <button type="submit" 
+                                                class="btn btn-danger btn-sm" 
+                                                title="Delete Show"
+                                                data-bs-toggle="tooltip">
+                                            <i class="fas fa-trash"></i>
+                                        </button>
+                                    </form>
+                                </div>
+                            </td>
+                        </tr>
+                        {% endfor %}
+                    </tbody>
+                </table>
+            </div>
+            
+            <!-- Show Summary -->
+            <div class="row mt-4">
+                <div class="col-md-6">
+                    <div class="alert alert-info">
+                        <h6><i class="fas fa-info-circle"></i> Show Management Tips:</h6>
+                        <ul class="mb-0">
+                            <li>Click <i class="fas fa-edit text-warning"></i> to edit show details (date, time, price, seats)</li>
+                            <li>Click <i class="fas fa-chair text-info"></i> to view seat occupancy</li>
+                            <li>Click <i class="fas fa-trash text-danger"></i> to delete a show (irreversible)</li>
+                            <li>Past shows are shown in gray background</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="alert alert-warning">
+                        <h6><i class="fas fa-exclamation-triangle"></i> Important Notes:</h6>
+                        <ul class="mb-0">
+                            <li>Editing a show will update all existing bookings</li>
+                            <li>Reducing total seats below booked seats is not allowed</li>
+                            <li>Deleting a show will cancel all related bookings</li>
+                            <li>Past shows cannot be edited (date cannot be changed to past)</li>
+                        </ul>
+                    </div>
+                </div>
+            </div>
+            
+            {% else %}
+            <div class="text-center py-5">
+                <i class="fas fa-film fa-4x text-muted mb-3"></i>
+                <h4>No Shows Found</h4>
+                <p class="text-muted">There are no shows in the database yet.</p>
+                <div class="mt-3">
+                    <a href="{{ url_for('add_show') }}" class="btn btn-primary me-2">
+                        <i class="fas fa-plus"></i> Add First Show
+                    </a>
+                    <a href="{{ url_for('create_january_shows') }}" class="btn btn-success">
+                        <i class="fas fa-magic"></i> Create Sample Shows
+                    </a>
+                </div>
+            </div>
+            {% endif %}
+        </div>
+        <div class="card-footer text-muted">
+            <div class="d-flex justify-content-between align-items-center">
+                <small>
+                    <i class="fas fa-database"></i> Total: {{ shows|length }} shows
+                    • <i class="fas fa-calendar-check"></i> Upcoming: {{ shows|selectattr('show_date', 'ge', datetime.now().date())|list|length }}
+                    • <i class="fas fa-history"></i> Past: {{ shows|selectattr('show_date', 'lt', datetime.now().date())|list|length }}
+                </small>
+                <small>
+                    Last updated: {{ datetime.now().strftime('%I:%M %p') }}
+                </small>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.progress {
+    border-radius: 10px;
+    overflow: hidden;
+}
+.progress-bar {
+    font-size: 12px;
+    font-weight: bold;
+}
+.btn-group .btn {
+    margin-right: 5px;
+    border-radius: 5px !important;
+}
+.btn-group .btn:last-child {
+    margin-right: 0;
+}
+.table td {
+    vertical-align: middle;
+}
+.badge {
+    font-size: 0.8em;
+}
+</style>
+
+<script>
+// Initialize tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    });
+    
+    // Confirm delete with more details
+    document.querySelectorAll('form[onsubmit]').forEach(function(form) {
+        form.onsubmit = function() {
+            return confirm('⚠️ Are you sure you want to delete this show?\n\nThis action will:\n• Permanently delete the show\n• Cancel all bookings for this show\n• Remove all seat assignments\n• This cannot be undone!');
+        };
+    });
+});
+</script>
+{% endblock %}

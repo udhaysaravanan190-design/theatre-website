@@ -1,0 +1,243 @@
+{% extends "base.html" %}
+
+{% block title %}View Bookings - USP Theaters{% endblock %}
+
+{% block content %}
+<div class="container-fluid mt-4">
+    <div class="row">
+        <!-- Sidebar -->
+        <div class="col-md-3">
+            <div class="card shadow">
+                <div class="card-header bg-dark text-white">
+                    <h5 class="mb-0"><i class="fas fa-ticket-alt"></i> Booking Management</h5>
+                </div>
+                <div class="card-body">
+                    <nav class="nav flex-column">
+                        <a class="nav-link" href="{{ url_for('admin_dashboard') }}">
+                            <i class="fas fa-tachometer-alt"></i> Dashboard
+                        </a>
+                        <a class="nav-link" href="{{ url_for('admin_movies') }}">
+                            <i class="fas fa-film"></i> Manage Movies
+                        </a>
+                        <a class="nav-link" href="{{ url_for('admin_shows') }}">
+                            <i class="fas fa-calendar-alt"></i> Manage Shows
+                        </a>
+                        <a class="nav-link active bg-light" href="{{ url_for('admin_bookings') }}">
+                            <i class="fas fa-ticket-alt"></i> View Bookings
+                        </a>
+                        <a class="nav-link" href="{{ url_for('logout') }}">
+                            <i class="fas fa-sign-out-alt"></i> Logout
+                        </a>
+                    </nav>
+                </div>
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="col-md-9">
+            <div class="d-flex justify-content-between align-items-center mb-4">
+                <h2><i class="fas fa-ticket-alt"></i> All Bookings</h2>
+                <div>
+                    <span class="badge bg-primary me-2">Total: {{ bookings|length }}</span>
+                    <div class="btn-group">
+                        <a href="{{ url_for('admin_bookings', status='all') }}" 
+                           class="btn btn-outline-primary btn-sm {% if status_filter == 'all' %}active{% endif %}">
+                            All
+                        </a>
+                        <a href="{{ url_for('admin_bookings', status='confirmed') }}" 
+                           class="btn btn-outline-success btn-sm {% if status_filter == 'confirmed' %}active{% endif %}">
+                            Confirmed
+                        </a>
+                        <a href="{{ url_for('admin_bookings', status='cancelled') }}" 
+                           class="btn btn-outline-secondary btn-sm {% if status_filter == 'cancelled' %}active{% endif %}">
+                            Cancelled
+                        </a>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Bookings Table -->
+            <div class="card shadow">
+                <div class="card-body">
+                    <div class="table-responsive">
+                        <table class="table table-hover">
+                            <thead>
+                                <tr>
+                                    <th>Booking ID</th>
+                                    <th>Movie</th>
+                                    <th>User</th>
+                                    <th>Show Date</th>
+                                    <th>Time</th>
+                                    <th>Seats</th>
+                                    <th>Amount</th>
+                                    <th>Date</th>
+                                    <th>Status</th>
+                                    <th>Actions</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                {% for booking in bookings %}
+                                <tr>
+                                    <td><strong>{{ booking.booking_id }}</strong></td>
+                                    <td>
+                                        {% if booking.movie_details %}
+                                            {{ booking.movie_details.title }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if booking.user_details %}
+                                            {{ booking.user_details.username }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if booking.show_details %}
+                                            {{ booking.show_details.show_date.strftime('%d %b') }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if booking.show_details %}
+                                            {{ booking.show_details.show_time.strftime('%I:%M %p') }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        {% if booking.seats_list %}
+                                            {{ booking.seats_list|join(', ') }}
+                                        {% else %}
+                                            N/A
+                                        {% endif %}
+                                    </td>
+                                    <td>₹{{ booking.total_amount }}</td>
+                                    <td>{{ booking.booking_date.strftime('%d %b %H:%M') }}</td>
+                                    <td>
+                                        {% if booking.status == 'confirmed' %}
+                                        <span class="badge bg-success">{{ booking.status }}</span>
+                                        {% elif booking.status == 'cancelled' %}
+                                        <span class="badge bg-secondary">{{ booking.status }}</span>
+                                        {% else %}
+                                        <span class="badge bg-warning">{{ booking.status }}</span>
+                                        {% endif %}
+                                    </td>
+                                    <td>
+                                        <div class="btn-group btn-group-sm">
+                                            <a href="{{ url_for('view_ticket', booking_id=booking.booking_id) }}" 
+                                               class="btn btn-info" target="_blank" title="View Ticket">
+                                                <i class="fas fa-receipt"></i>
+                                            </a>
+                                            
+                                            {% if booking.status == 'confirmed' %}
+                                            <form action="{{ url_for('admin_cancel_booking', booking_id=booking.booking_id) }}" 
+                                                  method="POST" 
+                                                  style="display: inline;"
+                                                  onsubmit="return confirm('Cancel booking {{ booking.booking_id }}? 80% refund (₹{{ booking.total_amount * 0.8 }}) will be issued.');">
+                                                <button type="submit" class="btn btn-warning" title="Cancel with 80% refund">
+                                                    <i class="fas fa-ban"></i>
+                                                </button>
+                                            </form>
+                                            {% elif booking.status == 'cancelled' %}
+                                            <button class="btn btn-secondary disabled" title="Already Cancelled">
+                                                <i class="fas fa-ban"></i>
+                                            </button>
+                                            {% endif %}
+                                        </div>
+                                    </td>
+                                </tr>
+                                {% endfor %}
+                            </tbody>
+                        </table>
+                    </div>
+
+                    {% if not bookings %}
+                    <div class="text-center py-5">
+                        <i class="fas fa-ticket-alt fa-4x text-muted mb-3"></i>
+                        <h4 class="text-muted">No Bookings Yet</h4>
+                        <p>Bookings will appear here once customers start booking tickets.</p>
+                    </div>
+                    {% endif %}
+                </div>
+            </div>
+
+            <!-- Summary Statistics -->
+            <div class="row mt-4">
+                <div class="col-md-3">
+                    <div class="card bg-primary text-white">
+                        <div class="card-body text-center">
+                            <h6>Total Bookings</h6>
+                            <h3>{{ bookings|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-success text-white">
+                        <div class="card-body text-center">
+                            <h6>Confirmed</h6>
+                            <h3>{{ bookings|selectattr('status', 'equalto', 'confirmed')|list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-warning text-dark">
+                        <div class="card-body text-center">
+                            <h6>Pending</h6>
+                            <h3>{{ bookings|selectattr('status', 'equalto', 'pending')|list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-3">
+                    <div class="card bg-danger text-white">
+                        <div class="card-body text-center">
+                            <h6>Cancelled</h6>
+                            <h3>{{ bookings|selectattr('status', 'equalto', 'cancelled')|list|length }}</h3>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Refund Policy Notice -->
+            <div class="alert alert-info mt-4">
+                <h5><i class="fas fa-info-circle"></i> Cancellation & Refund Policy</h5>
+                <ul class="mb-0">
+                    <li>Admin can cancel any confirmed booking at any time</li>
+                    <li>80% refund issued for cancelled bookings</li>
+                    <li>Refund amount: Original amount × 0.8</li>
+                    <li>Seats become available immediately after cancellation</li>
+                    <li>Refunds processed within 5-7 business days</li>
+                </ul>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.table th {
+    background: linear-gradient(135deg, var(--theater-red), #ff416c);
+    color: white;
+    border: none;
+}
+
+.card {
+    border-radius: 10px;
+}
+
+.badge {
+    padding: 8px 15px;
+    font-size: 0.9rem;
+}
+
+.btn-group-sm .btn {
+    padding: 0.25rem 0.5rem;
+    font-size: 0.875rem;
+}
+
+.btn-group-sm .btn i {
+    font-size: 0.875rem;
+}
+</style>
+{% endblock %}

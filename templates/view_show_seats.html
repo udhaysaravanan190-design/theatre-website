@@ -1,0 +1,186 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Seat Status for: {{ movie.title }}</h2>
+        <a href="{{ url_for('admin_shows') }}" class="btn btn-secondary">Back to Shows</a>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">Show Details</h5>
+            <div class="row">
+                <div class="col-md-6">
+                    <p><strong>Date:</strong> {{ show.show_date.strftime('%d %b, %Y') }}</p>
+                    <p><strong>Time:</strong> {{ show.show_time.strftime('%I:%M %p') }}</p>
+                    <p><strong>Theater:</strong> {{ show.theater }}</p>
+                </div>
+                <div class="col-md-6">
+                    <p><strong>Price:</strong> ₹{{ show.price }}</p>
+                    <p><strong>Available Seats:</strong> {{ available_count }}</p>
+                    <p><strong>Booked Seats:</strong> {{ booked_count }}</p>
+                    <p><strong>Total Capacity:</strong> {{ show.total_seats }}</p>
+                </div>
+            </div>
+        </div>
+    </div>
+    
+    <div class="card">
+        <div class="card-body">
+            <h5 class="card-title">Seat Layout</h5>
+            
+            <!-- Screen -->
+            <div class="text-center mb-4">
+                <div class="screen bg-dark text-white py-2 rounded">
+                    <strong>SCREEN</strong>
+                </div>
+            </div>
+            
+            <!-- Seat Legend -->
+            <div class="seat-legend mb-4">
+                <div class="d-flex justify-content-center">
+                    <div class="me-4">
+                        <span class="seat-available me-2"></span> Available
+                    </div>
+                    <div class="me-4">
+                        <span class="seat-booked me-2"></span> Booked
+                    </div>
+                    <div>
+                        <span class="seat-selected me-2"></span> Selected
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Seat Grid -->
+            <div class="seat-container mb-4">
+                {% for row in ['A', 'B', 'C', 'D', 'E', 'F'] %}
+                    <div class="row mb-2 justify-content-center">
+                        <div class="col-1 text-end fw-bold">{{ row }}</div>
+                        <div class="col-10">
+                            <div class="d-flex justify-content-center">
+                                {% for seat in seat_matrix[row] %}
+                                    {% if seat.status == 'available' %}
+                                        <button type="button" class="seat seat-available mx-1" 
+                                                data-bs-toggle="tooltip" 
+                                                title="Seat {{ seat.seat_number }} - Available">
+                                            {{ seat.seat_number[1:] }}
+                                        </button>
+                                    {% else %}
+                                        <button type="button" class="seat seat-booked mx-1" 
+                                                data-bs-toggle="tooltip" 
+                                                title="Seat {{ seat.seat_number }} - Booked" disabled>
+                                            {{ seat.seat_number[1:] }}
+                                        </button>
+                                    {% endif %}
+                                {% endfor %}
+                            </div>
+                        </div>
+                    </div>
+                {% endfor %}
+                
+                <!-- Row Numbers -->
+                <div class="row justify-content-center">
+                    <div class="col-1"></div>
+                    <div class="col-10">
+                        <div class="d-flex justify-content-center">
+                            {% for i in range(1, 11) %}
+                                <div class="text-center mx-3" style="width: 40px;">
+                                    <strong>{{ i }}</strong>
+                                </div>
+                            {% endfor %}
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Seat Section Info -->
+            <div class="row text-center mt-4">
+                <div class="col-md-4">
+                    <div class="p-3 bg-info bg-opacity-10 rounded">
+                        <h6>Front Section (A, B)</h6>
+                        <p class="mb-0">Premium Seats</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-3 bg-success bg-opacity-10 rounded">
+                        <h6>Middle Section (C, D)</h6>
+                        <p class="mb-0">Standard Seats</p>
+                    </div>
+                </div>
+                <div class="col-md-4">
+                    <div class="p-3 bg-warning bg-opacity-10 rounded">
+                        <h6>Back Section (E, F)</h6>
+                        <p class="mb-0">Economy Seats</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.screen {
+    width: 80%;
+    margin: 0 auto;
+    background: linear-gradient(to right, #333, #666, #333);
+}
+
+.seat {
+    width: 40px;
+    height: 40px;
+    border: 1px solid #ddd;
+    border-radius: 5px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-weight: bold;
+    cursor: pointer;
+    transition: all 0.2s;
+}
+
+.seat:hover:not(:disabled) {
+    transform: scale(1.1);
+}
+
+.seat-available {
+    background-color: #28a745;
+    color: white;
+}
+
+.seat-booked {
+    background-color: #dc3545;
+    color: white;
+    cursor: not-allowed;
+}
+
+.seat-legend span {
+    display: inline-block;
+    width: 20px;
+    height: 20px;
+    border-radius: 3px;
+}
+
+.seat-legend .seat-available {
+    background-color: #28a745;
+}
+
+.seat-legend .seat-booked {
+    background-color: #dc3545;
+}
+
+.seat-legend .seat-selected {
+    background-color: #007bff;
+}
+</style>
+
+<script>
+// Initialize tooltips
+document.addEventListener('DOMContentLoaded', function() {
+    var tooltipTriggerList = [].slice.call(document.querySelectorAll('[data-bs-toggle="tooltip"]'))
+    var tooltipList = tooltipTriggerList.map(function (tooltipTriggerEl) {
+        return new bootstrap.Tooltip(tooltipTriggerEl)
+    })
+});
+</script>
+{% endblock %}

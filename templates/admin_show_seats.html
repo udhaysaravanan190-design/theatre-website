@@ -1,0 +1,192 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="d-flex justify-content-between align-items-center mb-4">
+        <h2>Show Seats Management</h2>
+        <div>
+            <a href="{{ url_for('admin_shows') }}" class="btn btn-secondary">
+                <i class="fas fa-arrow-left"></i> Back to Shows
+            </a>
+        </div>
+    </div>
+    
+    <div class="card mb-4">
+        <div class="card-body">
+            <h5 class="card-title">{{ movie.title }}</h5>
+            <p class="card-text">
+                <strong>Date:</strong> {{ show.show_date }}<br>
+                <strong>Time:</strong> {{ show.show_time.strftime('%I:%M %p') }}<br>
+                <strong>Theater:</strong> {{ show.theater }}<br>
+                <strong>Base Price:</strong> ₹{{ show.price }}<br>
+                <strong>Available Seats:</strong> {{ show.available_seats }}/60
+            </p>
+        </div>
+    </div>
+    
+    <!-- Seat Map -->
+    <div class="seat-map-container mb-4">
+        <h4>Seat Map</h4>
+        <div class="screen text-center mb-4">
+            <div class="screen-bar">SCREEN</div>
+        </div>
+        
+        <div class="seat-map">
+            {% for row, seats in seat_matrix.items() %}
+            <div class="seat-row mb-2">
+                <div class="row-label">{{ row }}</div>
+                {% for seat in seats %}
+                <div class="seat {% if seat.status == 'booked' %}booked{% elif seat.status == 'selected' %}selected{% else %}available{% endif %}"
+                     title="Seat {{ seat.seat_number }} - {{ seat.status|title }}">
+                    {{ seat.seat_number[1:] }}
+                </div>
+                {% if loop.index == 5 %}
+                <div class="aisle"></div>
+                {% endif %}
+                {% endfor %}
+                <div class="row-label">{{ row }}</div>
+            </div>
+            {% endfor %}
+        </div>
+        
+        <div class="seat-legend mt-4">
+            <div class="legend-item">
+                <div class="seat available"></div>
+                <span>Available</span>
+            </div>
+            <div class="legend-item">
+                <div class="seat booked"></div>
+                <span>Booked</span>
+            </div>
+            <div class="legend-item">
+                <div class="seat selected"></div>
+                <span>Selected</span>
+            </div>
+        </div>
+    </div>
+    
+    <!-- Actions -->
+    <div class="card">
+        <div class="card-header">
+            <h5 class="mb-0">Seat Management Actions</h5>
+        </div>
+        <div class="card-body">
+            <div class="row">
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h6 class="card-title">Reset All Seats</h6>
+                            <p class="card-text">Set all seats to available status. Use with caution as this will cancel all bookings!</p>
+                            <form method="POST" action="{{ url_for('reset_show_seats', show_id=show.id) }}"
+                                  onsubmit="return confirm('WARNING: This will reset ALL seats to available and cancel any existing bookings. Are you sure?');">
+                                <button type="submit" class="btn btn-danger">
+                                    <i class="fas fa-redo"></i> Reset All Seats
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                </div>
+                <div class="col-md-6">
+                    <div class="card h-100">
+                        <div class="card-body">
+                            <h6 class="card-title">View Bookings</h6>
+                            <p class="card-text">View all bookings for this show.</p>
+                            <a href="{{ url_for('admin_bookings') }}?show_id={{ show.id }}" class="btn btn-info">
+                                <i class="fas fa-ticket-alt"></i> View Bookings
+                            </a>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.seat-map-container {
+    background-color: #f8f9fa;
+    padding: 20px;
+    border-radius: 10px;
+}
+
+.screen-bar {
+    background: linear-gradient(to bottom, #6c757d, #495057);
+    color: white;
+    padding: 10px;
+    width: 70%;
+    margin: 0 auto;
+    border-radius: 5px;
+    font-weight: bold;
+}
+
+.seat-map {
+    max-width: 800px;
+    margin: 0 auto;
+}
+
+.seat-row {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 5px;
+}
+
+.row-label {
+    width: 30px;
+    text-align: center;
+    font-weight: bold;
+    color: #495057;
+}
+
+.seat {
+    width: 40px;
+    height: 40px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    border-radius: 5px;
+    cursor: pointer;
+    font-size: 0.9rem;
+    font-weight: bold;
+    transition: all 0.2s;
+}
+
+.seat.available {
+    background-color: #28a745;
+    color: white;
+}
+
+.seat.booked {
+    background-color: #dc3545;
+    color: white;
+    cursor: not-allowed;
+}
+
+.seat.selected {
+    background-color: #ffc107;
+    color: #212529;
+}
+
+.aisle {
+    width: 60px;
+}
+
+.seat-legend {
+    display: flex;
+    justify-content: center;
+    gap: 20px;
+    margin-top: 20px;
+}
+
+.legend-item {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+}
+
+.legend-item .seat {
+    width: 30px;
+    height: 30px;
+}
+</style>
+{% endblock %}

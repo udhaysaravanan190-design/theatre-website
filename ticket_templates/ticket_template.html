@@ -1,0 +1,430 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Ticket - {{ booking.booking_id }}</title>
+    <style>
+        @page {
+            size: A4;
+            margin: 0;
+        }
+        
+        body {
+            font-family: 'Arial', sans-serif;
+            margin: 0;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+        }
+        
+        .ticket-container {
+            width: 100%;
+            max-width: 800px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 20px;
+            overflow: hidden;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            position: relative;
+        }
+        
+        .ticket-header {
+            background: linear-gradient(135deg, #e50914 0%, #ff416c 100%);
+            color: white;
+            padding: 30px;
+            text-align: center;
+            border-bottom: 5px dashed white;
+        }
+        
+        .ticket-header h1 {
+            margin: 0;
+            font-size: 2.5rem;
+            font-weight: bold;
+        }
+        
+        .ticket-header p {
+            margin: 10px 0 0;
+            font-size: 1.2rem;
+            opacity: 0.9;
+        }
+        
+        .ticket-body {
+            padding: 40px;
+        }
+        
+        .section-title {
+            color: #333;
+            font-size: 1.5rem;
+            margin-bottom: 20px;
+            padding-bottom: 10px;
+            border-bottom: 2px solid #e50914;
+            font-weight: bold;
+        }
+        
+        .booking-info {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+        
+        .info-card {
+            background: #f8f9fa;
+            padding: 20px;
+            border-radius: 10px;
+            border-left: 5px solid #e50914;
+        }
+        
+        .info-card h3 {
+            margin: 0 0 10px;
+            color: #333;
+            font-size: 1.2rem;
+        }
+        
+        .info-card p {
+            margin: 5px 0;
+            color: #666;
+            font-size: 1rem;
+        }
+        
+        .highlight {
+            color: #e50914;
+            font-weight: bold;
+        }
+        
+        .qr-section {
+            text-align: center;
+            margin: 30px 0;
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 10px;
+        }
+        
+        .qr-placeholder {
+            width: 150px;
+            height: 150px;
+            background: white;
+            margin: 0 auto 20px;
+            border: 2px dashed #ddd;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3rem;
+            color: #666;
+        }
+        
+        .seat-details {
+            background: #fff3cd;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #ffc107;
+            margin-bottom: 30px;
+        }
+        
+        .seat-list {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 10px;
+            margin-top: 10px;
+        }
+        
+        .seat-badge {
+            background: #e50914;
+            color: white;
+            padding: 8px 15px;
+            border-radius: 20px;
+            font-weight: bold;
+            font-size: 1rem;
+        }
+        
+        .price-summary {
+            background: #d4edda;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #28a745;
+            margin-bottom: 30px;
+        }
+        
+        .price-row {
+            display: flex;
+            justify-content: space-between;
+            margin: 10px 0;
+            font-size: 1.1rem;
+        }
+        
+        .total-row {
+            font-size: 1.5rem;
+            font-weight: bold;
+            color: #e50914;
+            border-top: 2px solid #28a745;
+            padding-top: 15px;
+            margin-top: 15px;
+        }
+        
+        .instructions {
+            background: #d1ecf1;
+            padding: 20px;
+            border-radius: 10px;
+            border: 2px solid #17a2b8;
+            margin-bottom: 30px;
+        }
+        
+        .instructions ul {
+            margin: 10px 0 0;
+            padding-left: 20px;
+        }
+        
+        .instructions li {
+            margin-bottom: 8px;
+            color: #666;
+        }
+        
+        .footer {
+            text-align: center;
+            padding: 20px;
+            background: #343a40;
+            color: white;
+            border-radius: 0 0 20px 20px;
+        }
+        
+        .footer p {
+            margin: 5px 0;
+            font-size: 0.9rem;
+        }
+        
+        .watermark {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%) rotate(-45deg);
+            font-size: 8rem;
+            color: rgba(229, 9, 20, 0.1);
+            font-weight: bold;
+            z-index: 1;
+            pointer-events: none;
+            white-space: nowrap;
+        }
+        
+        .movie-poster {
+            width: 200px;
+            height: 300px;
+            object-fit: cover;
+            border-radius: 10px;
+            margin: 0 auto 20px;
+            display: block;
+            box-shadow: 0 10px 30px rgba(0, 0, 0, 0.2);
+        }
+        
+        .header-details {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            background: rgba(255, 255, 255, 0.1);
+            padding: 15px;
+            border-radius: 10px;
+            margin-top: 20px;
+        }
+        
+        .header-details div {
+            text-align: center;
+        }
+        
+        .header-details .label {
+            font-size: 0.9rem;
+            opacity: 0.8;
+        }
+        
+        .header-details .value {
+            font-size: 1.2rem;
+            font-weight: bold;
+        }
+        
+        .barcode {
+            text-align: center;
+            margin: 20px 0;
+            font-family: 'Libre Barcode 128', cursive;
+            font-size: 3rem;
+            letter-spacing: 5px;
+        }
+        
+        @media print {
+            body {
+                background: white;
+                padding: 0;
+            }
+            
+            .ticket-container {
+                box-shadow: none;
+                border-radius: 0;
+            }
+            
+            .watermark {
+                display: none;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="watermark">USP THEATERS</div>
+    
+    <div class="ticket-container">
+        <!-- Ticket Header -->
+        <div class="ticket-header">
+            <h1><i class="fas fa-ticket-alt"></i> USP THEATERS</h1>
+            <p>Official Movie Ticket</p>
+            
+            <div class="header-details">
+                <div>
+                    <div class="label">Booking ID</div>
+                    <div class="value">{{ booking.booking_id }}</div>
+                </div>
+                <div>
+                    <div class="label">Booking Date</div>
+                    <div class="value">{{ booking.booking_date.strftime('%d %b %Y') }}</div>
+                </div>
+                <div>
+                    <div class="label">Status</div>
+                    <div class="value">CONFIRMED</div>
+                </div>
+            </div>
+        </div>
+        
+        <!-- Ticket Body -->
+        <div class="ticket-body">
+            <!-- Movie Poster -->
+            <img src="{{ url_for('static', filename='posters/' + movie.poster_prefix + '_1.jpg', _external=True) }}" 
+                 alt="{{ movie.title }}" 
+                 class="movie-poster">
+            
+            <!-- Movie Information -->
+            <h2 class="section-title">Movie Information</h2>
+            <div class="booking-info">
+                <div class="info-card">
+                    <h3><i class="fas fa-film"></i> Movie Details</h3>
+                    <p><strong>Title:</strong> <span class="highlight">{{ movie.title }}</span></p>
+                    <p><strong>Duration:</strong> {{ movie.duration }}</p>
+                    <p><strong>Language:</strong> {{ movie.language }}</p>
+                    <p><strong>Genre:</strong> {{ movie.genre }}</p>
+                    <p><strong>Rating:</strong> {{ movie.rating }}</p>
+                </div>
+                
+                <div class="info-card">
+                    <h3><i class="fas fa-calendar-alt"></i> Show Details</h3>
+                    <p><strong>Date:</strong> {{ show.show_date.strftime('%d %B, %Y') }}</p>
+                    <p><strong>Time:</strong> {{ show.show_time.strftime('%I:%M %p') }}</p>
+                    <p><strong>Theater:</strong> {{ show.theater }}</p>
+                    <p><strong>Screen:</strong> Screen 1</p>
+                    <p><strong>Format:</strong> 2D Digital</p>
+                </div>
+            </div>
+            
+            <!-- Barcode -->
+            <div class="barcode">
+                *{{ booking.booking_id }}*
+            </div>
+            
+            <!-- Seat Information -->
+            <div class="seat-details">
+                <h3 class="section-title">Seat Information</h3>
+                <p><strong>Number of Seats:</strong> {{ seats|length }} seats</p>
+                <div class="seat-list">
+                    {% for seat in seats %}
+                    <span class="seat-badge">{{ seat }}</span>
+                    {% endfor %}
+                </div>
+                <p style="margin-top: 15px;"><strong>Seat Type:</strong> Standard</p>
+                <p><strong>Section:</strong> 
+                    {% set first_seat = seats[0] if seats else 'A1' %}
+                    {% if first_seat[0] in ['A', 'B'] %}
+                    Front Section
+                    {% elif first_seat[0] in ['C', 'D'] %}
+                    Middle Section
+                    {% else %}
+                    Back Section
+                    {% endif %}
+                </p>
+            </div>
+            
+            <!-- Price Summary -->
+            <div class="price-summary">
+                <h3 class="section-title">Payment Summary</h3>
+                <div class="price-row">
+                    <span>Ticket Price ({{ seats|length }} × ₹{{ show.price }})</span>
+                    <span>₹{{ show.price * seats|length }}</span>
+                </div>
+                <div class="price-row">
+                    <span>Service Charge</span>
+                    <span>₹0.00</span>
+                </div>
+                <div class="price-row">
+                    <span>Convenience Fee</span>
+                    <span>₹0.00</span>
+                </div>
+                <div class="price-row">
+                    <span>GST (0%)</span>
+                    <span>₹0.00</span>
+                </div>
+                <div class="price-row total-row">
+                    <span>Total Amount Paid</span>
+                    <span>₹{{ booking.total_amount }}</span>
+                </div>
+                <div class="price-row">
+                    <span>Payment Method</span>
+                    <span>Online Payment</span>
+                </div>
+                <div class="price-row">
+                    <span>Payment Status</span>
+                    <span style="color: #28a745;">PAID</span>
+                </div>
+            </div>
+            
+            <!-- QR Code -->
+            <div class="qr-section">
+                <h3 class="section-title">Verification QR Code</h3>
+                <div class="qr-placeholder">
+                    <i class="fas fa-qrcode"></i>
+                </div>
+                <p>Scan this QR code at the theater entrance for verification</p>
+            </div>
+            
+            <!-- Important Instructions -->
+            <div class="instructions">
+                <h3 class="section-title">Important Instructions</h3>
+                <ul>
+                    <li>Please arrive at least <strong>15 minutes</strong> before the show time</li>
+                    <li>Carry a valid ID proof for age verification (if required)</li>
+                    <li>This ticket is <strong>non-transferable and non-refundable</strong></li>
+                    <li>Late entry may not be permitted once the show starts</li>
+                    <li>Children below 3 years are free (no separate seat provided)</li>
+                    <li>Outside food and beverages are not allowed</li>
+                    <li>Recording of the movie is strictly prohibited</li>
+                    <li>Please switch off mobile phones or keep them on silent mode</li>
+                </ul>
+            </div>
+            
+            <!-- User Information -->
+            <div class="info-card">
+                <h3><i class="fas fa-user"></i> Customer Information</h3>
+                <p><strong>Name:</strong> {{ user.username }}</p>
+                <p><strong>Email:</strong> {{ user.email }}</p>
+                <p><strong>Customer ID:</strong> USR{{ "%05d" % user.id }}</p>
+                <p><strong>Booked On:</strong> {{ booking.booking_date.strftime('%d %B, %Y at %I:%M %p') }}</p>
+            </div>
+        </div>
+        
+        <!-- Footer -->
+        <div class="footer">
+            <p><strong>USP THEATERS</strong></p>
+            <p>123 Cinema Street, Movie City, MC 12345</p>
+            <p>📞 +1 (234) 567-890 | ✉️ info@usptheaters.com | 🌐 www.usptheaters.com</p>
+            <p style="margin-top: 15px; font-size: 0.8rem; opacity: 0.8;">
+                This is a computer-generated ticket. No signature required.
+            </p>
+            <p style="font-size: 0.8rem; opacity: 0.8;">
+                Ticket ID: {{ booking.booking_id }} | Generated on: {{ current_time.strftime('%d/%m/%Y %H:%M:%S') }}
+            </p>
+        </div>
+    </div>
+</body>
+</html>

@@ -1,0 +1,218 @@
+{% extends "base.html" %}
+
+{% block title %}Confirm Booking - USP Theaters{% endblock %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-8">
+            <div class="card">
+                <div class="card-header bg-primary text-white">
+                    <h3 class="mb-0"><i class="fas fa-ticket-alt"></i> Confirm Your Booking</h3>
+                </div>
+                <div class="card-body">
+                    <!-- Booking Summary -->
+                    <div class="booking-summary mb-4">
+                        <h4 class="mb-3">{{ movie.title }}</h4>
+                        
+                        <div class="row mb-3">
+                            <div class="col-md-6">
+                                <p><strong>Show Date:</strong> {{ show.show_date.strftime('%A, %d %B %Y') }}</p>
+                                <p><strong>Show Time:</strong> {{ show.show_time.strftime('%I:%M %p') }}</p>
+                                <p><strong>Theater:</strong> {{ show.theater }}</p>
+                            </div>
+                            <div class="col-md-6">
+                                <p><strong>Duration:</strong> {{ movie.duration }}</p>
+                                <p><strong>Language:</strong> {{ movie.language }}</p>
+                                <p><strong>Rating:</strong> {{ movie.rating }}</p>
+                            </div>
+                        </div>
+                        
+                        <hr>
+                        
+                        <!-- Selected Seats -->
+                        <div class="selected-seats mb-4">
+                            <h5>Selected Seats ({{ seats|length }})</h5>
+                            <div class="d-flex flex-wrap gap-2 mt-2">
+                                {% for seat in seats %}
+                                <span class="badge 
+                                    {% if seat[0] in ['A', 'B'] %}bg-danger
+                                    {% elif seat[0] in ['C', 'D'] %}bg-primary
+                                    {% else %}bg-info{% endif %} p-2">
+                                    {{ seat }}
+                                </span>
+                                {% endfor %}
+                            </div>
+                        </div>
+                        
+                        <!-- Price Breakdown -->
+                        <div class="price-breakdown">
+                            <h5>Price Details</h5>
+                            <table class="table table-bordered mt-2">
+                                <tbody>
+                                    {% set base_price_per_seat = show.price %}
+                                    {% set total_base = 0 %}
+                                    
+                                    {% for seat in seats %}
+                                        {% if seat[0] in ['A', 'B'] %}
+                                            {% set seat_price = base_price_per_seat * 1.2 %}
+                                            {% set section = 'Front (20% premium)' %}
+                                        {% elif seat[0] in ['E', 'F'] %}
+                                            {% set seat_price = base_price_per_seat * 0.8 %}
+                                            {% set section = 'Back (20% discount)' %}
+                                        {% else %}
+                                            {% set seat_price = base_price_per_seat %}
+                                            {% set section = 'Middle' %}
+                                        {% endif %}
+                                        {% set total_base = total_base + seat_price %}
+                                    {% endfor %}
+                                    
+                                    <tr>
+                                        <td>Base Amount ({{ seats|length }} seats)</td>
+                                        <td class="text-end">₹{{ "%.2f"|format(total_base) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Tax (18%)</td>
+                                        <td class="text-end">₹{{ "%.2f"|format(total_base * 0.18) }}</td>
+                                    </tr>
+                                    <tr>
+                                        <td>Convenience Fee</td>
+                                        <td class="text-end">₹20.00</td>
+                                    </tr>
+                                    <tr class="table-success">
+                                        <td><strong>Total Amount</strong></td>
+                                        <td class="text-end"><strong>₹{{ "%.2f"|format(total) }}</strong></td>
+                                    </tr>
+                                </tbody>
+                            </table>
+                        </div>
+                    </div>
+                    
+                    <!-- Booking Form -->
+                    <form method="POST" action="{{ url_for('confirm_booking') }}">
+                        <div class="alert alert-info">
+                            <i class="fas fa-info-circle"></i>
+                            <strong>Important:</strong> By confirming this booking, you agree to our 
+                            <a href="#" data-bs-toggle="modal" data-bs-target="#termsModal">Terms & Conditions</a>.
+                        </div>
+                        
+                        <div class="d-flex justify-content-between mt-4">
+                            <a href="{{ url_for('seat_selection', show_id=show.id) }}" 
+                               class="btn btn-secondary">
+                                <i class="fas fa-arrow-left"></i> Back to Seat Selection
+                            </a>
+                            
+                            <button type="submit" class="btn btn-success btn-lg">
+                                <i class="fas fa-check-circle"></i> Confirm & Pay ₹{{ "%.2f"|format(total) }}
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Terms & Conditions Modal -->
+<div class="modal fade" id="termsModal" tabindex="-1" aria-labelledby="termsModalLabel" aria-hidden="true">
+    <div class="modal-dialog modal-lg">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h5 class="modal-title" id="termsModalLabel">Terms & Conditions</h5>
+                <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <div class="modal-body">
+                <h6>Booking Policy:</h6>
+                <ul>
+                    <li>All tickets are non-refundable once purchased</li>
+                    <li>Seats are allocated on a first-come, first-served basis</li>
+                    <li>Please arrive at least 15 minutes before the show time</li>
+                    <li>Latecomers may not be admitted until a suitable break in the performance</li>
+                    <li>Children under 3 years are not allowed in the auditorium</li>
+                </ul>
+                
+                <h6>Cancellation Policy:</h6>
+                <ul>
+                    <li>Cancellations allowed up to 3 hours before show time with 80% refund</li>
+                    <li>No cancellations within 3 hours of show time</li>
+                    <li>Refunds are processed within 5-7 business days</li>
+                </ul>
+                
+                <h6>General Terms:</h6>
+                <ul>
+                    <li>Outside food and beverages are not permitted</li>
+                    <li>Recording of any part of the movie is strictly prohibited</li>
+                    <li>Management reserves the right to refuse admission</li>
+                    <li>In case of show cancellation, full refund will be provided</li>
+                </ul>
+            </div>
+            <div class="modal-footer">
+                <button type="button" class="btn btn-primary" data-bs-dismiss="modal">I Understand</button>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.booking-summary {
+    background: #f8f9fa;
+    padding: 20px;
+    border-radius: 10px;
+    border: 1px solid #dee2e6;
+}
+
+.selected-seats .badge {
+    font-size: 14px;
+    padding: 8px 12px;
+}
+
+.price-breakdown table {
+    background: white;
+}
+
+.card {
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    border: none;
+}
+
+.card-header {
+    border-radius: 10px 10px 0 0 !important;
+    padding: 15px 20px;
+}
+
+.btn-success {
+    background: linear-gradient(135deg, #28a745 0%, #20c997 100%);
+    border: none;
+    padding: 12px 30px;
+    font-weight: bold;
+}
+
+.btn-success:hover {
+    background: linear-gradient(135deg, #218838 0%, #1ba87e 100%);
+    transform: translateY(-2px);
+    box-shadow: 0 5px 15px rgba(40, 167, 69, 0.3);
+}
+</style>
+
+<script>
+document.addEventListener('DOMContentLoaded', function() {
+    console.log("Booking Summary:");
+    console.log("Movie:", "{{ movie.title }}");
+    console.log("Show Date:", "{{ show.show_date }}");
+    console.log("Show Time:", "{{ show.show_time }}");
+    console.log("Selected Seats:", {{ seats|tojson }});
+    console.log("Total Amount: ₹{{ total }}");
+    
+    // Confirm before leaving page
+    window.addEventListener('beforeunload', function(e) {
+        e.preventDefault();
+        e.returnValue = 'Your booking is not confirmed yet. Are you sure you want to leave?';
+    });
+    
+    // Remove beforeunload when form is submitted
+    document.querySelector('form').addEventListener('submit', function() {
+        window.removeEventListener('beforeunload', arguments.callee);
+    });
+});
+</script>
+{% endblock %}

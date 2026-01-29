@@ -1,0 +1,180 @@
+{% extends "base.html" %}
+
+{% block title %}Welcome to USP Theaters{% endblock %}
+
+{% block content %}
+<!-- Hero Section with Rotating Image -->
+<div class="hero-section mb-5">
+    <img src="{{ url_for('static', filename=welcome_image) }}" 
+         alt="Welcome to USP Theaters" 
+         class="welcome-image img-fluid">
+    <div class="hero-text text-center p-4">
+        <h1 class="display-4 fw-bold text-white">Welcome to USP Theaters</h1>
+        <p class="lead text-white">Experience movies like never before</p>
+        <a href="{{ url_for('movies') }}" class="btn btn-danger btn-lg mt-3">
+            <i class="fas fa-ticket-alt"></i> Book Tickets Now
+        </a>
+    </div>
+</div>
+
+<!-- Now Showing Section -->
+<div class="container mb-5">
+    <h2 class="text-center text-white mb-4">Now Showing</h2>
+    <div class="row">
+        {% for movie in movies %}
+        <div class="col-lg-2 col-md-4 col-sm-6 mb-4">
+            <div class="card movie-card h-100">
+                <img src="{{ url_for('static', filename=movie.random_image) }}" 
+                     class="card-img-top movie-image" 
+                     alt="{{ movie.title }}"
+                     style="height: 200px; object-fit: cover;">
+                <div class="card-body">
+                    <h6 class="card-title">{{ movie.title }}</h6>
+                    <div class="movie-overlay">
+                        <p class="mb-1">
+                            <span class="badge bg-primary">{{ movie.rating }}</span>
+                            <span class="badge bg-success">{{ movie.language }}</span>
+                        </p>
+                        <p class="mb-2 small">{{ movie.genre }}</p>
+                        <a href="{{ url_for('movie_detail', movie_id=movie.id) }}" 
+                           class="btn btn-sm btn-outline-light w-100">
+                            View Details
+                        </a>
+                    </div>
+                </div>
+            </div>
+        </div>
+        {% endfor %}
+    </div>
+</div>
+
+<!-- Features Section -->
+<div class="container mb-5">
+    <div class="row">
+        <div class="col-md-4 mb-4">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-couch fa-3x text-primary mb-3"></i>
+                    <h4>Premium Seating</h4>
+                    <p>Experience ultimate comfort with our premium recliner seats and spacious theaters.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-dolby fa-3x text-danger mb-3"></i>
+                    <h4>Dolby Atmos</h4>
+                    <p>Immerse yourself in breathtaking sound with our state-of-the-art Dolby Atmos systems.</p>
+                </div>
+            </div>
+        </div>
+        <div class="col-md-4 mb-4">
+            <div class="card text-center h-100">
+                <div class="card-body">
+                    <i class="fas fa-concierge-bell fa-3x text-warning mb-3"></i>
+                    <h4>Food & Beverages</h4>
+                    <p>Enjoy delicious snacks and drinks delivered right to your seat during the movie.</p>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<!-- Call to Action -->
+<div class="container text-center mb-5">
+    <div class="card bg-gradient-primary text-white py-5">
+        <div class="card-body">
+            <h2 class="mb-3">Ready for an Amazing Movie Experience?</h2>
+            <p class="lead mb-4">Book your tickets now and enjoy the latest blockbusters in premium comfort.</p>
+            <div class="d-flex justify-content-center gap-3">
+                <a href="{{ url_for('movies') }}" class="btn btn-light btn-lg">
+                    <i class="fas fa-film"></i> Browse Movies
+                </a>
+                {% if not session.user_id %}
+                <a href="{{ url_for('user_register') }}" class="btn btn-outline-light btn-lg">
+                    <i class="fas fa-user-plus"></i> Sign Up Free
+                </a>
+                {% endif %}
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.hero-section {
+    position: relative;
+    border-radius: 20px;
+    overflow: hidden;
+}
+
+.hero-text {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(5px);
+}
+
+.welcome-image {
+    width: 100%;
+    height: 500px;
+    object-fit: cover;
+    transition: transform 10s ease-in-out;
+}
+
+.hero-section:hover .welcome-image {
+    transform: scale(1.1);
+}
+
+.movie-card {
+    transition: all 0.3s ease;
+    overflow: hidden;
+    cursor: pointer;
+}
+
+.movie-card:hover {
+    transform: translateY(-10px) scale(1.05);
+}
+
+.movie-overlay {
+    position: absolute;
+    bottom: 0;
+    left: 0;
+    right: 0;
+    background: linear-gradient(transparent, rgba(0, 0, 0, 0.9));
+    color: white;
+    padding: 15px;
+    opacity: 0;
+    transition: opacity 0.3s;
+}
+
+.movie-card:hover .movie-overlay {
+    opacity: 1;
+}
+
+.bg-gradient-primary {
+    background: linear-gradient(135deg, var(--theater-red), #ff416c) !important;
+    border-radius: 20px;
+}
+
+.card {
+    border: none;
+    box-shadow: 0 5px 15px rgba(0,0,0,0.1);
+    transition: transform 0.3s;
+}
+
+.card:hover {
+    transform: translateY(-5px);
+}
+</style>
+
+<script>
+// Auto-rotate welcome image every 5 seconds
+setInterval(function() {
+    // This would be handled by the backend in this implementation
+    // The image changes on page refresh
+}, 5000);
+</script>
+{% endblock %}

@@ -1,0 +1,247 @@
+{% extends "base.html" %}
+
+{% block content %}
+<div class="container mt-4">
+    <div class="row justify-content-center">
+        <div class="col-md-10 col-lg-8">
+            <!-- Success Header -->
+            <div class="text-center mb-5">
+                <div class="mb-3">
+                    <i class="fas fa-check-circle fa-5x text-success"></i>
+                </div>
+                <h1 class="text-success">Booking Cancelled Successfully!</h1>
+                <p class="lead">Your cancellation has been processed. Here are the details:</p>
+            </div>
+            
+            <!-- Cancellation Details Card -->
+            <div class="card border-success shadow-lg mb-4">
+                <div class="card-header bg-success text-white">
+                    <h4 class="mb-0"><i class="fas fa-receipt"></i> Cancellation Receipt</h4>
+                </div>
+                <div class="card-body">
+                    <!-- Booking Summary -->
+                    <div class="row mb-4">
+                        <div class="col-md-6">
+                            <h5 class="border-bottom pb-2">📋 Booking Details</h5>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>Booking ID:</th>
+                                    <td><span class="badge bg-dark">{{ details.booking_id }}</span></td>
+                                </tr>
+                                <tr>
+                                    <th>Movie:</th>
+                                    <td>{{ details.movie_title }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Show Date & Time:</th>
+                                    <td>{{ details.show_datetime }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Theater:</th>
+                                    <td>{{ details.theater }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Seats Cancelled:</th>
+                                    <td>{{ details.seats }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Number of Seats:</th>
+                                    <td><span class="badge bg-secondary">{{ details.seats_count }}</span></td>
+                                </tr>
+                            </table>
+                        </div>
+                        
+                        <div class="col-md-6">
+                            <h5 class="border-bottom pb-2">💰 Financial Details</h5>
+                            <table class="table table-sm">
+                                <tr>
+                                    <th>Original Amount:</th>
+                                    <td class="text-end">₹{{ "%.2f"|format(details.original_amount) }}</td>
+                                </tr>
+                                <tr>
+                                    <th>Refund Percentage:</th>
+                                    <td class="text-end text-success">{{ details.refund_percentage }}%</td>
+                                </tr>
+                                <tr>
+                                    <th>Cancellation Fee:</th>
+                                    <td class="text-end text-danger">- ₹{{ "%.2f"|format(details.cancellation_fee) }}</td>
+                                </tr>
+                                <tr class="table-success">
+                                    <th><strong>Refund Amount:</strong></th>
+                                    <td class="text-end"><strong>₹{{ "%.2f"|format(details.refund_amount) }}</strong></td>
+                                </tr>
+                            </table>
+                            
+                            <!-- Refund Breakdown -->
+                            <div class="mt-4 p-3 bg-light rounded">
+                                <h6><i class="fas fa-calculator"></i> Refund Breakdown</h6>
+                                <div class="progress mb-2" style="height: 25px;">
+                                    <div class="progress-bar bg-success" style="width: {{ details.refund_percentage }}%">
+                                        Refund: {{ details.refund_percentage }}%
+                                    </div>
+                                    <div class="progress-bar bg-danger" style="width: {{ 100-details.refund_percentage }}%">
+                                        Fee: {{ 100-details.refund_percentage }}%
+                                    </div>
+                                </div>
+                                <small class="text-muted">₹{{ "%.2f"|format(details.original_amount) }} × {{ details.refund_percentage }}% = ₹{{ "%.2f"|format(details.refund_amount) }}</small>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Refund Timeline -->
+                    <div class="alert alert-info">
+                        <h5><i class="fas fa-clock"></i> Refund Processing Timeline</h5>
+                        <div class="row text-center mt-3">
+                            <div class="col">
+                                <div class="timeline-step">
+                                    <div class="timeline-icon bg-info">
+                                        <i class="fas fa-check-circle"></i>
+                                    </div>
+                                    <h6 class="mt-2">Step 1</h6>
+                                    <p class="small">Cancellation Confirmed</p>
+                                    <small class="text-muted">Immediate</small>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="timeline-step">
+                                    <div class="timeline-icon bg-secondary">
+                                        <i class="fas fa-envelope"></i>
+                                    </div>
+                                    <h6 class="mt-2">Step 2</h6>
+                                    <p class="small">Email Confirmation</p>
+                                    <small class="text-muted">Within 24 hours</small>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="timeline-step">
+                                    <div class="timeline-icon bg-warning">
+                                        <i class="fas fa-credit-card"></i>
+                                    </div>
+                                    <h6 class="mt-2">Step 3</h6>
+                                    <p class="small">Refund Initiated</p>
+                                    <small class="text-muted">1-2 business days</small>
+                                </div>
+                            </div>
+                            <div class="col">
+                                <div class="timeline-step">
+                                    <div class="timeline-icon bg-success">
+                                        <i class="fas fa-money-check-alt"></i>
+                                    </div>
+                                    <h6 class="mt-2">Step 4</h6>
+                                    <p class="small">Amount Credited</p>
+                                    <small class="text-muted">5-7 business days</small>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    
+                    <!-- Important Notes -->
+                    <div class="alert alert-warning">
+                        <h5><i class="fas fa-exclamation-triangle"></i> Important Information</h5>
+                        <ul class="mb-0">
+                            <li>The refund of <strong>₹{{ "%.2f"|format(details.refund_amount) }}</strong> will be credited to your original payment method</li>
+                            <li>Refunds typically take <strong>5-7 business days</strong> to reflect in your account</li>
+                            <li>You will receive an email confirmation with cancellation details</li>
+                            <li>For any queries, contact support at <strong>support@usptheaters.com</strong> or call <strong>1800-123-4567</strong></li>
+                            <li>Reference this booking ID: <strong>{{ details.booking_id }}</strong> for all communications</li>
+                        </ul>
+                    </div>
+                </div>
+                <div class="card-footer bg-light">
+                    <div class="row">
+                        <div class="col-md-6">
+                            <small class="text-muted">
+                                <i class="fas fa-calendar-alt"></i> 
+                                Cancelled on: {{ datetime.now().strftime('%d %b, %Y at %I:%M %p') }}
+                            </small>
+                        </div>
+                        <div class="col-md-6 text-end">
+                            <button onclick="window.print()" class="btn btn-outline-primary btn-sm">
+                                <i class="fas fa-print"></i> Print Receipt
+                            </button>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Action Buttons -->
+            <div class="text-center mt-4">
+                <a href="{{ url_for('my_bookings') }}" class="btn btn-primary">
+                    <i class="fas fa-ticket-alt"></i> View My Bookings
+                </a>
+                <a href="{{ url_for('movies') }}" class="btn btn-success">
+                    <i class="fas fa-film"></i> Book Another Movie
+                </a>
+                <a href="{{ url_for('home') }}" class="btn btn-outline-secondary">
+                    <i class="fas fa-home"></i> Back to Home
+                </a>
+            </div>
+            
+            <!-- Contact Support -->
+            <div class="text-center mt-5">
+                <div class="card border-info">
+                    <div class="card-body">
+                        <h5><i class="fas fa-headset"></i> Need Help?</h5>
+                        <p class="mb-1">Contact our customer support team</p>
+                        <p class="mb-0">
+                            <i class="fas fa-envelope"></i> support@usptheaters.com | 
+                            <i class="fas fa-phone"></i> 1800-123-4567 | 
+                            <i class="fas fa-clock"></i> 24/7 Support
+                        </p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<style>
+.timeline-step {
+    position: relative;
+    padding-bottom: 20px;
+}
+
+.timeline-step:not(:last-child):after {
+    content: '';
+    position: absolute;
+    top: 20px;
+    right: -50%;
+    width: 100%;
+    height: 2px;
+    background-color: #dee2e6;
+    z-index: 1;
+}
+
+.timeline-icon {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    color: white;
+    margin: 0 auto;
+    position: relative;
+    z-index: 2;
+}
+
+.progress-bar {
+    font-size: 12px;
+    line-height: 25px;
+}
+
+@media print {
+    .btn, .alert-info, .alert-warning {
+        display: none !important;
+    }
+    
+    .card {
+        border: 1px solid #000 !important;
+    }
+    
+    .text-success {
+        color: #000 !important;
+    }
+}
+</style>
+{% endblock %}
